@@ -1,0 +1,121 @@
+{
+  "id": "TriagemChamados1",
+  "name": "Triagem de chamados",
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "nodes": [
+    {
+      "id": "0f1b6a52-1c3e-4c8e-9a01-000000000001",
+      "name": "Novo chamado",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 300],
+      "webhookId": "5b1c2d3e-4f50-4a61-8b72-000000000001",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "chamado",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "0f1b6a52-1c3e-4c8e-9a01-000000000002",
+      "name": "Classificar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [240, 300],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.API_URL }}/classificar",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ titulo: $json.body.titulo, descricao: $json.body.descricao || '' }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "0f1b6a52-1c3e-4c8e-9a01-000000000003",
+      "name": "Registrar chamado",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.API_URL }}/chamados",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ titulo: $('Novo chamado').item.json.body.titulo, descricao: $('Novo chamado').item.json.body.descricao || '', solicitante: $('Novo chamado').item.json.body.solicitante || null, categoria: $json.categoria, prioridade: $json.prioridade, resumo: $json.resumo, origem: $json.origem }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "0f1b6a52-1c3e-4c8e-9a01-000000000004",
+      "name": "Prioridade alta?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [720, 300],
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict" },
+          "conditions": [
+            {
+              "id": "7d6e5f40-0000-4000-8000-000000000001",
+              "leftValue": "={{ $json.prioridade }}",
+              "rightValue": "alta",
+              "operator": { "type": "string", "operation": "equals" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "0f1b6a52-1c3e-4c8e-9a01-000000000005",
+      "name": "Escalar para N2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [960, 200],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.API_URL }}/chamados/{{ $json.id }}/escalar",
+        "options": {}
+      }
+    },
+    {
+      "id": "0f1b6a52-1c3e-4c8e-9a01-000000000006",
+      "name": "Responder escalado",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1200, 200],
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": { "responseCode": 201 }
+      }
+    },
+    {
+      "id": "0f1b6a52-1c3e-4c8e-9a01-000000000007",
+      "name": "Responder",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [960, 400],
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": { "responseCode": 201 }
+      }
+    }
+  ],
+  "connections": {
+    "Novo chamado": { "main": [[{ "node": "Classificar", "type": "main", "index": 0 }]] },
+    "Classificar": { "main": [[{ "node": "Registrar chamado", "type": "main", "index": 0 }]] },
+    "Registrar chamado": { "main": [[{ "node": "Prioridade alta?", "type": "main", "index": 0 }]] },
+    "Prioridade alta?": {
+      "main": [
+        [{ "node": "Escalar para N2", "type": "main", "index": 0 }],
+        [{ "node": "Responder", "type": "main", "index": 0 }]
+      ]
+    },
+    "Escalar para N2": { "main": [[{ "node": "Responder escalado", "type": "main", "index": 0 }]] }
+  },
+  "pinData": {}
+}
