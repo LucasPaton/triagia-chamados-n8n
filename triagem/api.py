@@ -17,7 +17,7 @@ from triagem.classificador import Categoria, Classificacao, Prioridade, classifi
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("triagem")
 
-app = FastAPI(title="Triagem de chamados", version="1.0.0")
+app = FastAPI(title="TriagIA: triagem de chamados", version="1.0.0")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS chamados (

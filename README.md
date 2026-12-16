@@ -1,6 +1,8 @@
-# Triagem de chamados com n8n e IA
+# TriagIA
 
-[![CI](https://github.com/LucasPaton/triagem-chamados-n8n-ia/actions/workflows/ci.yml/badge.svg)](https://github.com/LucasPaton/triagem-chamados-n8n-ia/actions/workflows/ci.yml)
+**Triagem automática de chamados com n8n e IA**
+
+[![CI](https://github.com/LucasPaton/triagia-chamados-n8n/actions/workflows/ci.yml/badge.svg)](https://github.com/LucasPaton/triagia-chamados-n8n/actions/workflows/ci.yml)
 ![n8n](https://img.shields.io/badge/n8n-1.123-EA4B71?logo=n8n&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-REST-009688?logo=fastapi&logoColor=white)
@@ -51,8 +53,8 @@ flowchart LR
 Requisito: Docker com Docker Compose.
 
 ```bash
-git clone https://github.com/LucasPaton/triagem-chamados-n8n-ia.git
-cd triagem-chamados-n8n-ia
+git clone https://github.com/LucasPaton/triagia-chamados-n8n.git
+cd triagia-chamados-n8n
 docker compose up -d --build --wait
 ./scripts/teste_ponta_a_ponta.sh
 ```
