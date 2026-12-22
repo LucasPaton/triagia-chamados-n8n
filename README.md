@@ -1,26 +1,39 @@
-# TriagIA
+<p align="center"><img src="docs/banner.svg" width="100%" alt="TriagIA: triagem automática de chamados com IA e plano B por regras"></p>
 
-**Triagem automática de chamados com n8n e IA**
+<p align="center">
+  <a href="https://github.com/LucasPaton/triagia-chamados-n8n/actions/workflows/ci.yml"><img src="https://github.com/LucasPaton/triagia-chamados-n8n/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/n8n_1.123-1E1B3A?style=flat-square&logo=n8n&logoColor=A78BFA" alt="n8n 1.123">
+  <img src="https://img.shields.io/badge/Python_3.12-1E1B3A?style=flat-square&logo=python&logoColor=A78BFA" alt="Python 3.12">
+  <img src="https://img.shields.io/badge/FastAPI-1E1B3A?style=flat-square&logo=fastapi&logoColor=A78BFA" alt="FastAPI">
+  <img src="https://img.shields.io/badge/Docker_Compose-1E1B3A?style=flat-square&logo=docker&logoColor=A78BFA" alt="Docker Compose">
+</p>
 
-[![CI](https://github.com/LucasPaton/triagia-chamados-n8n/actions/workflows/ci.yml/badge.svg)](https://github.com/LucasPaton/triagia-chamados-n8n/actions/workflows/ci.yml)
-![n8n](https://img.shields.io/badge/n8n-1.123-EA4B71?logo=n8n&logoColor=white)
-![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-REST-009688?logo=fastapi&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+**O atendente recebe o chamado já classificado e resumido, e os urgentes vão sozinhos para o N2.**
+O chamado chega por webhook no n8n, um LLM define categoria, prioridade e resumo, a API registra
+e, se a prioridade for alta, escala. Sem LLM configurado (ou se ele falhar), regras por
+palavra-chave assumem: roda com um `docker compose up`, sem chave e sem custo.
 
-Automação de triagem de chamados de suporte: o chamado chega por **webhook no n8n**, é
-classificado por **IA** (categoria, prioridade e resumo), registrado numa **API REST** e,
-se a prioridade for alta, **escalado para o N2** automaticamente.
+**[Arquitetura](#arquitetura) · [Como rodar](#como-rodar) · [Testes e CI](#testes-e-ci)**
+
+![Fluxo de triagem no editor do n8n: webhook, classificação, registro, decisão por prioridade e escalonamento para o N2](docs/fluxo-n8n.png)
+
+## Visão geral
+
+Em suporte, boa parte do tempo vai em ler o chamado, decidir a categoria e a urgência e
+encaminhar para quem resolve. Este projeto automatiza essa primeira etapa.
 
 A classificação usa qualquer LLM compatível com a API de chat da OpenAI (Ollama local e
 grátis, Groq, OpenAI etc.). Sem LLM configurado, ou se ele falhar ou responder fora do
-formato, a API usa **regras por palavra-chave**. Assim o projeto roda sem chave e sem custo.
+formato, a API usa **regras por palavra-chave**.
 
-## Sobre
+![Execução de um chamado urgente no n8n: o caminho percorrido termina em "Escalar para N2"](docs/exemplo-triagem.png)
 
-Em suporte, boa parte do tempo vai em ler o chamado, decidir a categoria e a urgência e
-encaminhar para quem resolve. Este projeto automatiza essa primeira etapa: o atendente
-recebe o chamado já classificado e resumido, e os urgentes vão direto para o segundo nível.
+## O que o projeto demonstra
+
+- **Automação com n8n versionada no Git**: o fluxo `n8n/triagem.json` é importado e ativado ao subir o container.
+- **IA com plano B**: a resposta do LLM é validada; erro, tempo esgotado ou formato inválido caem para as regras.
+- **API REST com validação na fronteira** (FastAPI + Pydantic), mesmo para o que vem do n8n.
+- **Teste de ponta a ponta no CI**: o GitHub Actions sobe n8n e API com Docker Compose e envia chamados pelo webhook.
 
 ## Arquitetura
 
@@ -47,6 +60,7 @@ flowchart LR
 | Classificador | `triagem/classificador.py` | Chama o LLM com saída em JSON, valida a resposta e usa regras como reserva |
 | API | `triagem/api.py` | Classifica, registra, lista e escala chamados, com validação de entrada |
 | Teste ponta a ponta | `scripts/teste_ponta_a_ponta.sh` | Envia chamados ao webhook e confere o que foi registrado |
+| Capturas | `scripts/captura_telas.py` | Gera as imagens deste README no CI, com Playwright |
 
 ## Como rodar
 
@@ -90,7 +104,7 @@ LLM_MODEL=llama3.2
 Depois rode `docker compose up -d` de novo. O campo `origem` da resposta mostra se a
 classificação veio do `llm` ou das `regras`.
 
-## API
+### Rotas da API
 
 | Método | Rota | Descrição |
 |---|---|---|
@@ -102,7 +116,20 @@ classificação veio do `llm` ou das `regras`.
 
 Categorias: `rede`, `acesso`, `hardware`, `sistema`, `outros`. Prioridades: `baixa`, `media`, `alta`.
 
-## Decisões
+## Testes e CI
+
+- `pytest`: regras de classificação, resposta válida e inválida do LLM (com transporte
+  HTTP simulado), LLM fora do ar e o fluxo da API.
+- CI no GitHub Actions: lint (ruff), testes e um job que sobe o **n8n e a API com Docker
+  Compose**, roda o teste de ponta a ponta pelo webhook e gera as capturas do n8n.
+
+```bash
+python -m venv .venv && . .venv/bin/activate
+pip install -e ".[dev]"
+pytest -q
+```
+
+## Decisões técnicas
 
 - **Fluxo versionado no Git.** O `n8n/triagem.json` é importado e ativado pelo próprio
   container ao subir, então o fluxo que roda é sempre o que está no repositório.
@@ -112,20 +139,11 @@ Categorias: `rede`, `acesso`, `hardware`, `sistema`, `outros`. Prioridades: `bai
 - **Validação na fronteira.** Título, descrição, categoria e prioridade são validados pela
   API (Pydantic), mesmo vindo do n8n.
 
-## Testes
-
-- `pytest`: regras de classificação, resposta válida e inválida do LLM (com transporte
-  HTTP simulado), LLM fora do ar e o fluxo da API.
-- CI no GitHub Actions: lint (ruff), testes e um job que sobe o **n8n e a API com Docker
-  Compose** e roda o teste de ponta a ponta pelo webhook.
-
-```bash
-python -m venv .venv && . .venv/bin/activate
-pip install -e ".[dev]"
-pytest -q
-```
-
-## Próximos passos
+## Limitações e próximos passos
 
 - Avisar o N2 por Telegram ou e-mail com um nó do próprio n8n.
 - Painel com os chamados do dia por categoria e prioridade.
+
+## Autor
+
+Lucas Paton · [LinkedIn](https://www.linkedin.com/in/lucas-paton-120620268) · [GitHub](https://github.com/LucasPaton)
