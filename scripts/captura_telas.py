@@ -8,18 +8,19 @@ Uso: python scripts/captura_telas.py
 
 import json
 import os
+import secrets
 import urllib.request
 
 from playwright.sync_api import sync_playwright
 
 N8N = os.environ.get("N8N_URL", "http://localhost:5678")
 FLUXO = "TriagemChamados1"
-# Conta descartável do n8n de laboratório, criada só dentro do CI.
+# Conta descartável do n8n de laboratório, criada só dentro do CI, com senha gerada a cada execução.
 DONO = {
     "email": "lab@triagia.test",
     "firstName": "Lab",
     "lastName": "TriagIA",
-    "password": "Laboratorio123",
+    "password": "Lab" + secrets.token_hex(8) + "7",  # o n8n exige maiúscula e número
 }
 CHAMADO = {
     "titulo": "Sistema de vendas fora do ar",
