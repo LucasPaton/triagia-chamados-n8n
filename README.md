@@ -73,6 +73,8 @@ docker compose up -d --build --wait
 ./scripts/teste_ponta_a_ponta.sh
 ```
 
+No Windows (PowerShell), use `.\scripts\teste_ponta_a_ponta.ps1`.
+
 Envie um chamado:
 
 ```bash
